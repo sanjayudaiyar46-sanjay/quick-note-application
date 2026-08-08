@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quick Note Application</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="app-header">
+        <h1>Quick Note</h1>
+        <p>Write, save, and view notes instantly.</p>
+      </header>
+
+      <section class="note-form-panel">
+        <form id="noteForm">
+          <label for="title">Title</label>
+          <input id="title" name="title" type="text" placeholder="Enter note title" required />
+
+          <label for="content">Content</label>
+          <textarea id="content" name="content" rows="6" placeholder="Write your note here..." required></textarea>
+
+          <button type="submit">Save Note</button>
+        </form>
+      </section>
+
+      <section class="notes-panel">
+        <h2>Saved Notes</h2>
+        <div id="notesList" class="notes-list"></div>
+      </section>
+    </div>
+
+    <script>
+      const noteForm = document.getElementById('noteForm');
+      const notesList = document.getElementById('notesList');
+
+      async function loadNotes() {
+        const response = await fetch('/api/notes');
+        const notes = await response.json();
+
+        if (!Array.isArray(notes) || notes.length === 0) {
+          notesList.innerHTML = '<p class="empty-state">No notes yet. Create your first note.</p>';
+          return;
+        }
+
+        notesList.innerHTML = notes
+          .map(
+            (note) => `
+              <article class="note-card">
+                <h3>${note.title}</h3>
+                <p>${note.content}</p>
+              </article>
+            `
+          )
+          .join('');
+      }
+
+      noteForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const title = document.getElementById('title').value.trim();
+        const content = document.getElementById('content').value.trim();
+
+        if (!title || !content) {
+          alert('Please add both a title and note content.');
+          return;
+        }
+
+        const response = await fetch('/api/notes', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ title, content }),
+        });
+
+        if (!response.ok) {
+          alert('Unable to save note.');
+          return;
+        }
+
+        noteForm.reset();
+        await loadNotes();
+      });
+
+      loadNotes();
+    </script>
+  </body>
+</html>
